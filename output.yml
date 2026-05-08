@@ -1,0 +1,1955 @@
+server:
+  type: simple
+  applicationContextPath: /discovery
+  adminContextPath: /admin
+  connector:
+    port: 9992
+    type: http
+  requestLog:
+    appenders:
+      - type: console
+        filterFactories:
+          - type: status_code
+            statusCodes:
+              - 200
+        layout:
+          type: access-json
+          timestampFormat: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+          prettyPrint: false
+          appendLineSeparator: true
+          includes: [ timestamp, remoteAddress, remoteUser, protocol, method, requestUri, statusCode, requestTime, contentLength, userAgent ]
+          requestHeaders:
+            - X-User-Id
+          customFieldNames:
+            timestamp: "@timestamp"
+        timeZone: IST
+
+swagger:
+  resourcePackage: in.dreamplug.store.resource
+
+logging:
+  level: INFO
+  loggers:
+    in.dreamplug.legos.eventi.producer.dropwizard: "ERROR"
+    log4j.logger.org.hibernate: "INFO"
+    org.hibernate.hql: "ERROR"
+    in.dreamplug.commons.http: "ERROR"
+  appenders:
+    - type: console
+      timeZone: IST
+      layout:
+        type: json
+        timestampFormat: "yyyy-MM-dd'T'HH:mm:ss.SSSZ"
+        prettyPrint: true
+        appendLineSeparator: true
+        includes: [ timestamp, threadName, level, loggerName, message, mdc, exception ]
+        customFieldNames:
+          timestamp: "@timestamp"
+        includesMdcKeys: [ X-Transaction-Id, X-Request-Id, X-User-Id, Source, Source-Id ]
+        flattenMdc: true
+        exception:
+          rootFirst: true
+          depth: full
+
+httpClientConfig:
+  connectionTimeout: 5000
+  connectionRequestTimeout: 5000
+  defaultMaxConnectionsPerHost: 50
+  maxTotalConnections: 150
+  soTimeout: 5000
+  soReuseAddress: "true"
+  soLinger: 0
+  soKeepAlive: "false"
+  tcpNoDelay: "false"
+
+cloudWatchRegistryConfiguration:
+  enabled: false
+  region: ap-south-1
+  connectionTimeout: 500
+  maxConnections: 50
+  config:
+    cloudwatch.step: 1m
+    cloudwatch.namespace: discovery
+    cloudwatch.batchSize: 20
+  tags:
+    env: stage
+    host: localhost
+    serviceName: discovery
+
+threadPoolConfiguration:
+  fetcherThreadCount: 300
+
+segmentationConfiguration:
+  baseURL: http://uas-proxy.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+  hystrixConfigMap:
+    get-user-segments:
+      commandGroupKey: "get-user-segments"
+      threadGroupKey: "get-user-segments"
+      threadTimeoutInMillis: 200
+      coreSize: 40
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+uasConfiguration:
+  baseURL: http://uas.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+    X-Access-Token: 3b2aa0d0-e77a-489d-a37e-2922f452081a
+    X-Client-ID: 112
+  hystrixConfigMap:
+    get-user-attributes:
+      commandGroupKey: "get-user-attributes"
+      threadGroupKey: "uas-service"
+      threadTimeoutInMillis: 200
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+starwarsConfiguration:
+  baseURL: http://star-wars.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+    X-App-Token: dev-application-token
+  hystrixConfigMap:
+    get-event-ratings:
+      commandGroupKey: "get-event-ratings"
+      threadGroupKey: "starwars-service"
+      threadTimeoutInMillis: 300
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+tokenisationConfiguration:
+  isTokenisationLive: false
+  campaignTag: tokenisation_promo
+  segment: 
+  uasAttribute: user_cards.ineligible_for_tokenization_offer
+
+authorisedApplications:
+  - token: dev-application-token
+    name: Dev Application
+    active: true
+
+databaseConfiguration:
+  user: app_rw
+  password: ${DB_PASSWORD:-}
+  url: "jdbc:mysql://stage-master-db-aurora-mysql.stg.dreamplug.net:3306/discovery?useUnicode=yes&characterEncoding=UTF-8&autoReconnect=true&useSSL=false"
+  acquireIncrement: 5
+  initialPoolSize: 10
+  minPoolSize: 10
+  maxPoolSize: 100
+  maxIdleTime: 1800000
+  maxStatements: 500
+  idleConnectionTestPeriod: 1800000
+  testStatement: "SELECT 1 FROM DUAL"
+  connectionTimeout: 3000
+
+dbCacheConfiguration:
+  common:
+    cacheMaxSize: 10000
+    expiryAfterWriteInSeconds: 1
+    refreshAfterWriteInSeconds: 1
+    cacheRefreshThreadPoolSize: 5
+  group-buy-cerebro:
+    cacheMaxSize: 5
+    expiryAfterWriteInSeconds: 120
+    refreshAfterWriteInSeconds: 60
+    cacheRefreshThreadPoolSize: 5
+  dod-product-documents:
+    cacheMaxSize: 50
+    expiryAfterWriteInSeconds: 45
+    refreshAfterWriteInSeconds: 1
+    cacheRefreshThreadPoolSize: 5
+  trending-product-documents:
+    cacheMaxSize: 10
+    expiryAfterWriteInSeconds: 60
+    refreshAfterWriteInSeconds: 60
+    cacheRefreshThreadPoolSize: 5
+  pdp-product-documents:
+    cacheMaxSize: 50
+    expiryAfterWriteInSeconds: 600
+    refreshAfterWriteInSeconds: 400
+    cacheRefreshThreadPoolSize: 5
+  control-bank-info:
+    cacheMaxSize: 2
+    expiryAfterWriteInSeconds: 1800
+    refreshAfterWriteInSeconds: 1800
+    cacheRefreshThreadPoolSize: 5
+  listing-product-documents:
+    cacheMaxSize: 30
+    expiryAfterWriteInSeconds: 10
+    refreshAfterWriteInSeconds: 20
+    cacheRefreshThreadPoolSize: 5
+  win-game-details:
+    cacheMaxSize: 500
+    expiryAfterWriteInSeconds: 1
+    refreshAfterWriteInSeconds: 1000
+    cacheRefreshThreadPoolSize: 5
+  store-nav:
+    cacheMaxSize: 5
+    expiryAfterWriteInSeconds: 300
+    refreshAfterWriteInSeconds: 300
+    cacheRefreshThreadPoolSize: 5
+  gifting-product-documents:
+    cacheMaxSize: 50
+    expiryAfterWriteInSeconds: 1
+    refreshAfterWriteInSeconds: 1
+  card:
+    cacheMaxSize: 50
+    expiryAfterWriteInSeconds: 21600
+    refreshAfterWriteInSeconds: 21600
+    cacheRefreshThreadPoolSize: 5
+  farm-card:
+    cacheMaxSize: 50
+    expiryAfterWriteInSeconds: 86400
+    refreshAfterWriteInSeconds: 86400
+    cacheRefreshThreadPoolSize: 5
+tableNamePrefix: "stage_discovery"
+
+dynamoDBConfiguration:
+  region: ap-south-1
+  clientExecutionTimeout: 5000
+  requestTimeout: 3000
+  socketTimeout: 3000
+  connectionTimeout: 5000
+  maxConnections: 50
+  maxRetries: 3
+  backoffDelay: 5
+
+# TODO : Tweak dynamo and dax timeouts to match requirements before release
+
+daxConfiguration:
+  region: ap-south-1
+  clientExecutionTimeout: 5000
+  requestTimeout: 3000
+  socketTimeout: 3000
+  connectionTimeout: 5000
+  maxConnections: 50
+  maxPendingConnectsPerHost: 10
+  clusterUpdateThreshold: 125
+  clusterUpdateInterval: 4000
+  connectTimeout: 1000
+  healthCheckInterval: 5000
+  healthCheckTimeout: 1000
+  writeRetries: 2
+  readRetries: 2
+  maxRetryDelay: 7000
+  threadKeepAlive: 10000
+  daxEndpoints:
+    userDodAssociationsTableEndpoint: stage-user-nba-card.crttap.clustercfg.dax.aps1.cache.amazonaws.com:8111
+
+redisConfigurations:
+  dod-personalisation:
+    prefix: redis://
+    host: tagbot-redis.crttap.clustercfg.aps1.cache.amazonaws.com
+    port: 6379
+    authEnabled: false
+    password: pass
+    maxAttempts: 5
+    connectionTimeout: 1000
+    soTimeout: 1000
+    poolConfig:
+      maxTotal: 10
+      maxIdle: 5
+      minIdle: 5
+      maxWaitMillis: 1000
+      minEvictableIdleTimeMillis: 1800000
+      testWhileIdle: true
+      timeBetweenEvictionRunsMillis: -1
+
+dodConfiguration:
+  offerDurationInMinutes: 5
+  documentTtlInDays: 31
+  dodBannerV2TemplateId: 1e108bb3-4c59-4d8b-9c07-4d05d968b395
+  notifyMeCampaignId: e5c6d0ac-981a-43c9-a525-d2e9f33ea959
+  dodDetailsTemplateId: 3d2b9f43-3087-4c17-9e92-2ea87e90cbd8
+  isClaimUnlockRewardEnabled: true
+  multiDodNotifyMeCampaignId: 5e477cec-7867-11ec-90d6-0242ac120003
+  multiDodDetailsTemplateId: 39632a2f-b70b-415c-8903-c02c9ea2c682
+  dodBannerTemplateId: dd1cddbf-241a-4946-9882-329172a57323
+  coinUnlockAmount: 100
+  cxDodTemplateId: 2fcafd24-5c9d-480d-9d10-5119e086000e
+  homeCarouselTemplateId: ccd07520-b10e-11ed-afa1-0242ac120002
+  dodPowerUnlockTemplateId: dc967220-f303-11ed-a05b-0242ac120003
+  enablePersonalisedSort: false
+  dodPersonalisationConfiguration:
+    rollOutPhase: PARTIAL_ROLLOUT
+    artemisExperimentId: 55487
+    artemisExperimentEnabledRuleId: 
+    minimumDodProducts: 1
+
+templateConfiguration:
+  homeCarouselTemplateId: ccd07520-b10e-11ed-afa1-0242ac120002
+  dodPowerUnlockTemplateId: dc967220-f303-11ed-a05b-0242ac120003
+  dodCarouselTemplateId: e496fe02-20fa-11ee-be56-0242ac120002
+  dodUnlockTemplateId: 40f8cb08-20fb-11ee-be56-0242ac120002
+  sameBrandProductsTemplateId: 8982ca04-1188-11ee-be56-0242ac120002
+  pdpProductCarouselTemplateId: ce04a280-6311-11ee-8c99-0242ac120002
+  pdpBoughtTogetherCarouselTemplateId: 60297cbc-6c72-11ee-b962-0242ac120002
+  bfsCarouselTemplateId: 4d066ade-ab23-4f29-9611-39abf7160f43
+  navCollectionsTemplateId: 1ff06bbe-9469-11ee-b9d1-0242ac120002
+  navBrandsTemplateId: 56a6063a-95ba-11ee-b9d1-0242ac120002
+
+pointsClientConfiguration:
+  baseURL: http://points-service.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: 1046e585-9882-49d2-ad81-bb2b894ba4d3
+  hystrixConfigMap:
+    get-points:
+      commandGroupKey: "get-points"
+      threadGroupKey: "points-service"
+      threadTimeoutInMillis: 200
+      coreSize: 10
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+pointsReplicaClientConfiguration:
+  baseURL: http://points-service.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: 1046e585-9882-49d2-ad81-bb2b894ba4d3
+  hystrixConfigMap:
+    get-points-replica:
+      commandGroupKey: "get-points-replica"
+      threadGroupKey: "points-service-replica"
+      threadTimeoutInMillis: 200
+      coreSize: 10
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+cobaltClientConfiguration:
+  baseURL: http://cobalt.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    get-store-touchpoint:
+      commandGroupKey: "get-store-touchpoint"
+      threadGroupKey: "cobalt-service"
+      threadTimeoutInMillis: 200
+      coreSize: 10
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-live-games:
+      commandGroupKey: "get-live-games"
+      threadGroupKey: "cobalt-service"
+      threadTimeoutInMillis: 10000
+      coreSize: 10
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 10000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-entity-info:
+      commandGroupKey: "get-entity-info"
+      threadGroupKey: "cobalt-service"
+      threadTimeoutInMillis: 10000
+      coreSize: 10
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 10000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+knapsackClientConfiguration:
+  baseURL: http://knapsack.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+  hystrixConfigMap:
+    get-cart:
+      commandGroupKey: "get-cart"
+      threadGroupKey: "knapsack-service"
+      threadTimeoutInMillis: 50
+      coreSize: 10
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 10000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+leaderboardClientConfiguration:
+  baseURL: http://leaderboard-service.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: d7bc5224-9f6b-4864-8cd2-1a167ef83588
+  hystrixConfigMap:
+    get-leaderboard-details:
+      commandGroupKey: "get-leaderboard-details"
+      threadGroupKey: "leaderboard"
+      threadTimeoutInMillis: 500
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+exodusClientConfiguration:
+  baseURL: http://exodus.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    get-reference-entity-records:
+      commandGroupKey: "get-reference-entity-records"
+      threadGroupKey: "exodus"
+      threadTimeoutInMillis: 2000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-reference-entity-record:
+      commandGroupKey: "get-reference-entity-record"
+      threadGroupKey: "exodus"
+      threadTimeoutInMillis: 2000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-family:
+      commandGroupKey: "get-family"
+      threadGroupKey: "exodus"
+      threadTimeoutInMillis: 2000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+userServiceConfiguration:
+  baseURL: http://user-service.stg.dreamplug.net/user-service
+  headers:
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    get-user:
+      commandGroupKey: "get-user"
+      threadGroupKey: "user-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+listingConfiguration:
+  logMultiSearchRequest: false
+  colorCodes:
+    "beige": F5F5DC
+    "black": 232323
+    "blue": 1F75FE
+    "bright turquoise": 08E8DE
+    "bronze": CD7F32
+    "brown": B4674D
+    "chestnut": BC5D58
+    "copper": DD9475
+    "dark brown": 5C4033
+    "gold": E7C697
+    "gray": 95918C
+    "green": 1CAC78
+    "grey": 95918C
+    "ivory": FFFFF0
+    "khaki": F0E68C
+    "light brown": C4A484
+    "light grey": D3D3D3
+    "magenta": F664AF
+    "mahogany": CD4A4A
+    "maroon": C8385A
+    "navy": 000080
+    "olive green": BAB86C
+    "olive": 808000
+    "orange": FF7538
+    "peach": FFCFAB
+    "pink": FFC0CB
+    "purple": 926EAE
+    "red": EE204D
+    "royal blue": 4169E1
+    "sepia": A5694F
+    "silver": CDC5C2
+    "sky blue": 87CEEB
+    "tan": FAA76C
+    "teal": 008080
+    "transparent": FFFFFF
+    "turquiose blue": 00FFEF
+    "turquoise": 40E0D0
+    "umber brown": 613936
+    "white": EDEDED
+    "wine": 722F37
+    "yellow": FCE883
+  listingTemplateId: 20b5a02c-12ab-472e-914f-ed8ecb5107af
+  itemsThreshold: 12
+  pricingRuleIds:
+    - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+  sort:
+    priority: 1
+    label: "sort by"
+    options:
+      - code: popularity
+        label: popularity
+        fieldName: STORE_EXPLORE_POPULAR
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/7eb1faa0e61f11eb88519312db7bb086.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/9325ba30e61f11eb88519312db7bb086.png"
+        priority: 2
+        rules:
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+      - code: popularity
+        label: popularity
+        fieldName: STORE_EXPLORE_POPULAR
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/f85fe350b05011ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/05895570b05111ee94715df0c0d43491.png"
+        priority: 2
+        rules:
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+      - code: recommended_popularity
+        label: recommended_popularity
+        fieldName: STORE_RECOMMENDED_POPULAR
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/7f93bd70c5c511eb8f7719a3234d9455.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/8c1ea5a0c5c511eb8f7719a3234d9455.png"
+        priority: 1
+        showOnApp: false
+      - code: relevance
+        label: relevance
+        fieldName: STORE_EXPLORE_RELEVANCE
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/a1dd6170edf611eb82c3bded8b4984ec.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/d923c570edf611eb82c3bded8b4984ec.png"
+        priority: 1
+        rules:
+          - 8cbc553b-0249-4d2e-b711-e3fe69426287
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+      - code: relevance
+        label: relevance
+        fieldName: STORE_EXPLORE_RELEVANCE
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/583bfcf0b05111ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/62454350b05111ee94715df0c0d43491.png"
+        priority: 1
+        rules:
+          - 8cbc553b-0249-4d2e-b711-e3fe69426287
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+      - code: relevance
+        label: relevance
+        fieldName: STORE_EXPLORE_POPULAR
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/a1dd6170edf611eb82c3bded8b4984ec.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/d923c570edf611eb82c3bded8b4984ec.png"
+        priority: 1
+        rules:
+          - 45da87d9-8cd8-4f60-a080-68f9c2d05559
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+      - code: relevance
+        label: relevance
+        fieldName: STORE_EXPLORE_POPULAR
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/583bfcf0b05111ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/62454350b05111ee94715df0c0d43491.png"
+        priority: 1
+        rules:
+          - 45da87d9-8cd8-4f60-a080-68f9c2d05559
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+      - code: recommended_relevance
+        label: recommended_relevance
+        fieldName: STORE_RECOMMENDED_RELEVANCE
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/a1dd6170edf611eb82c3bded8b4984ec.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/d923c570edf611eb82c3bded8b4984ec.png"
+        priority: 1
+        showOnApp: false
+        rules:
+          - 8cbc553b-0249-4d2e-b711-e3fe69426287
+      - code: recommended_relevance
+        label: recommended_relevance
+        fieldName: STORE_RECOMMENDED_POPULAR
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/a1dd6170edf611eb82c3bded8b4984ec.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/d923c570edf611eb82c3bded8b4984ec.png"
+        priority: 1
+        showOnApp: false
+        rules:
+          - 45da87d9-8cd8-4f60-a080-68f9c2d05559
+      - code: price_h_to_l
+        label: price high to low
+        fieldName: price.mop
+        rules:
+          - e8e4b2ec-b054-4275-bcef-c704645e4082
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/d8527f10e61c11eb88519312db7bb086.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/90d2d0e0e61c11eb88519312db7bb086.png"
+        priority: 20
+      - code: price_h_to_l
+        label: price high to low
+        fieldName: price.mop
+        rules:
+          - e8e4b2ec-b054-4275-bcef-c704645e4082
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/42e61ac0b05111ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/4dd10e90b05111ee94715df0c0d43491.png"
+        priority: 20
+      - code: price_h_to_l
+        label: price high to low
+        fieldName: price.discounted_price
+        rules:
+          - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/d8527f10e61c11eb88519312db7bb086.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/90d2d0e0e61c11eb88519312db7bb086.png"
+        priority: 20
+      - code: price_h_to_l
+        label: price high to low
+        fieldName: price.discounted_price
+        rules:
+          - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/42e61ac0b05111ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/4dd10e90b05111ee94715df0c0d43491.png"
+        priority: 20
+      - code: price_l_to_h
+        label: price low to high
+        fieldName: price.mop
+        rules:
+          - e8e4b2ec-b054-4275-bcef-c704645e4082
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+        order: ASC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/52c340e0e61d11eb88519312db7bb086.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/73b31b90e61d11eb88519312db7bb086.png"
+        priority: 18
+      - code: price_l_to_h
+        label: price low to high
+        fieldName: price.mop
+        rules:
+          - e8e4b2ec-b054-4275-bcef-c704645e4082
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+        order: ASC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/1fdcd5f0b05111ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/2d790710b05111ee94715df0c0d43491.png"
+        priority: 18
+      - code: price_l_to_h
+        label: price low to high
+        fieldName: price.discounted_price
+        rules:
+          - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+        order: ASC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/52c340e0e61d11eb88519312db7bb086.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/73b31b90e61d11eb88519312db7bb086.png"
+        priority: 18
+      - code: price_l_to_h
+        label: price low to high
+        fieldName: price.discounted_price
+        rules:
+          - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+        order: ASC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/1fdcd5f0b05111ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/2d790710b05111ee94715df0c0d43491.png"
+        priority: 18
+      - code: discount
+        label: discount
+        fieldName: mop_discount.percent
+        order: DESC
+        rules:
+          - e8e4b2ec-b054-4275-bcef-c704645e4082
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/e3dca3a0e61d11eb88519312db7bb086.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/f769fad0e61d11eb88519312db7bb086.png"
+        priority: 14
+      - code: discount
+        label: discount
+        fieldName: mop_discount.percent
+        order: DESC
+        rules:
+          - e8e4b2ec-b054-4275-bcef-c704645e4082
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/b21c62d0b04911ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/e5546650b05011ee94715df0c0d43491.png"
+        priority: 14
+      - code: discount
+        label: discount
+        fieldName: discount.percent
+        rules:
+          - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+          - 53001039-c9e4-460e-b08d-67afd071e4b2
+          - 2f958f07-8115-4e27-97fb-01af891aad18
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/e3dca3a0e61d11eb88519312db7bb086.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/f769fad0e61d11eb88519312db7bb086.png"
+        priority: 14
+      - code: discount
+        label: discount
+        fieldName: discount.percent
+        rules:
+          - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+          - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+          - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/b21c62d0b04911ee94715df0c0d43491.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/e5546650b05011ee94715df0c0d43491.png"
+        priority: 14
+      - code: recently_viewed
+        label: recently viewed
+        fieldName: STORE_EXPLORE_POPULAR
+        order: DESC
+        selectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/7eb1faa0e61f11eb88519312db7bb086.png"
+        unselectedIconURL: "https://d704ayip06922.cloudfront.net/prod-rewards-assets-data/9325ba30e61f11eb88519312db7bb086.png"
+        priority: 1
+        showOnApp: false
+  globalFilters:
+    - code: campaign_tags
+      fieldName: campaign_tags
+      showOnApp: false
+    - code: category
+      label: category
+      fieldName: category
+      priority: 2
+      selectType: SINGLE
+    - code: brand
+      label: brands
+      fieldName: "brand.name"
+      priority: 3
+      rules:
+        - 53001039-c9e4-460e-b08d-67afd071e4b2
+        - 2f958f07-8115-4e27-97fb-01af891aad18
+    - code: brand
+      label: brands
+      fieldName: "brand.name"
+      priority: 3
+      selectType: MULTI_SMALL
+      searchBar:
+        isEnabled: true
+        hint: "search by brand name"
+      rules:
+        - 77aab43a-5a31-4e89-9cdf-da7c0a2f91b8
+        - 1d212be2-7a0f-42a8-a192-7ce350d9a9d1
+    - code: discount
+      label: discount
+      fieldName: "discount.percent"
+      priority: 5
+      type: RANGE
+      selectType: SINGLE
+      defaultOptions:
+        20_TO_100:
+          label: "20% and above"
+          minValue: "20"
+          maxValue: "100"
+          displayPriority: 100
+        25_TO_100:
+          label: "25% and above"
+          minValue: "25"
+          maxValue: "100"
+          displayPriority: 100
+          showOnApp: false
+        30_TO_100:
+          label: "30% and above"
+          minValue: "30"
+          maxValue: "100"
+          displayPriority: 90
+        35_TO_100:
+          label: "35% and above"
+          minValue: "35"
+          maxValue: "100"
+          displayPriority: 90
+          showOnApp: false
+        40_TO_100:
+          label: "40% and above"
+          minValue: "40"
+          maxValue: "100"
+          displayPriority: 80
+        45_TO_100:
+          label: "45% and above"
+          minValue: "45"
+          maxValue: "100"
+          displayPriority: 80
+          showOnApp: false
+        50_TO_100:
+          label: "50% and above"
+          minValue: "50"
+          maxValue: "100"
+          displayPriority: 70
+        55_TO_100:
+          label: "55% and above"
+          minValue: "55"
+          maxValue: "100"
+          displayPriority: 70
+          showOnApp: false
+        60_TO_100:
+          label: "60% and above"
+          minValue: "60"
+          maxValue: "100"
+          displayPriority: 60
+        65_TO_100:
+          label: "65% and above"
+          minValue: "65"
+          maxValue: "100"
+          displayPriority: 60
+          showOnApp: false
+        70_TO_100:
+          label: "70% and above"
+          minValue: "70"
+          maxValue: "100"
+          displayPriority: 50
+        75_TO_100:
+          label: "75% and above"
+          minValue: "75"
+          maxValue: "100"
+          displayPriority: 50
+          showOnApp: false
+        80_TO_100:
+          label: "80% and above"
+          minValue: "80"
+          maxValue: "100"
+          displayPriority: 40
+        85_TO_100:
+          label: "85% and above"
+          minValue: "85"
+          maxValue: "100"
+          displayPriority: 40
+          showOnApp: false
+      rules:
+        - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+    - code: discount
+      label: discount
+      fieldName: "mop_discount.percent"
+      priority: 5
+      type: RANGE
+      selectType: SINGLE
+      defaultOptions:
+        20_TO_100:
+          label: "20% and above"
+          minValue: "20"
+          maxValue: "100"
+          displayPriority: 100
+        25_TO_100:
+          label: "25% and above"
+          minValue: "25"
+          maxValue: "100"
+          displayPriority: 100
+          showOnApp: false
+        30_TO_100:
+          label: "30% and above"
+          minValue: "30"
+          maxValue: "100"
+          displayPriority: 90
+        35_TO_100:
+          label: "35% and above"
+          minValue: "35"
+          maxValue: "100"
+          displayPriority: 90
+          showOnApp: false
+        40_TO_100:
+          label: "40% and above"
+          minValue: "40"
+          maxValue: "100"
+          displayPriority: 80
+        45_TO_100:
+          label: "45% and above"
+          minValue: "45"
+          maxValue: "100"
+          displayPriority: 80
+          showOnApp: false
+        50_TO_100:
+          label: "50% and above"
+          minValue: "50"
+          maxValue: "100"
+          displayPriority: 70
+        55_TO_100:
+          label: "55% and above"
+          minValue: "55"
+          maxValue: "100"
+          displayPriority: 70
+          showOnApp: false
+        60_TO_100:
+          label: "60% and above"
+          minValue: "60"
+          maxValue: "100"
+          displayPriority: 60
+        65_TO_100:
+          label: "65% and above"
+          minValue: "65"
+          maxValue: "100"
+          displayPriority: 60
+          showOnApp: false
+        70_TO_100:
+          label: "70% and above"
+          minValue: "70"
+          maxValue: "100"
+          displayPriority: 50
+        75_TO_100:
+          label: "75% and above"
+          minValue: "75"
+          maxValue: "100"
+          displayPriority: 50
+          showOnApp: false
+        80_TO_100:
+          label: "80% and above"
+          minValue: "80"
+          maxValue: "100"
+          displayPriority: 40
+        85_TO_100:
+          label: "85% and above"
+          minValue: "85"
+          maxValue: "100"
+          displayPriority: 40
+          showOnApp: false
+      rules:
+        - e8e4b2ec-b054-4275-bcef-c704645e4082
+    - code: price
+      label: price
+      fieldName: price.discounted_price
+      priority: 6
+      type: MIN_MAX
+      status: ACTIVE
+      header: "choose your custom price range"
+      placeholder: "<format><text><icon>INR</icon> ${'$'}slider_value </text></format>"
+      rules:
+        - 5d64f3d4-ffd4-4b6b-b825-c5e6d0a05fc4
+    - code: price
+      label: price
+      fieldName: price.mop
+      priority: 6
+      status: ACTIVE
+      type: MIN_MAX
+      header: "choose your custom price range"
+      placeholder: "<format><text><icon>INR</icon> ${'$'}slider_value </text></format>"
+      rules:
+        - e8e4b2ec-b054-4275-bcef-c704645e4082
+  cacheListingSearchResponse: true
+  cachedProductDocumentsDelta: 100
+
+cerebroConfiguration:
+  baseURL: http://cerebro.stg.dreamplug.net
+  storeSkuIndex: store_products
+  storeProductIndex: store_products_v2
+  legacyIndex: legacy_store_products
+  headers:
+    Content-Type: 'application/json'
+    X-App-Token: dev-application-token
+  hystrixConfigMap:
+    search-documents:
+      commandGroupKey: "search-documents"
+      threadGroupKey: "cerebro"
+      threadTimeoutInMillis: 2000
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 1000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    multi-search-documents:
+      commandGroupKey: "multi-search-documents"
+      threadGroupKey: "cerebro"
+      threadTimeoutInMillis: 2000
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    document-by-id:
+      commandGroupKey: "document-by-id"
+      threadGroupKey: "cerebro"
+      threadTimeoutInMillis: 1000
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    document-multi-get:
+      commandGroupKey: "document-multi-get"
+      threadGroupKey: "cerebro"
+      threadTimeoutInMillis: 2000
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+pdpConfiguration:
+  aboutImageAspectRatio: 0.86
+  attributeImageAspectRatio: 0.86
+  imageCarouselAspectRatio: 1.2
+  policies:
+    cancellation:
+      label: "cancellation policy"
+    replacement:
+      label: "refund policy"
+    warranty:
+      label: "warranty"
+    returns:
+      label: "return policy"
+      metaAttributeId: c5700f35-b530-4cc5-bd6e-1504f130707e
+  sections:
+    pdp-template-card:
+      templateId: 869c3cce-51cc-4071-90e2-303cacf540dd
+      displayPriority: 110
+    pdp-read-only-card:
+      templateId: c1ca9f83-b0e2-42f3-bd01-209bec0c1d46
+      displayPriority: 110
+    pdp-offers-card:
+      templateId: fe9551fc-fcbf-4d41-af85-3828509e881a
+      displayPriority: 107
+    group-buy-card:
+      templateId: 72d6184d-4c42-41e9-8228-70d5b8f96016
+      displayPriority: 105
+    details-card:
+      templateId: c89f7a67-94b4-4e41-b419-8d9f03dbab21
+      displayPriority: 100
+    product-properties-card:
+      templateId: 3f74fc75-484a-48df-aab5-7bfd7608961c
+      displayPriority: 95
+    specifications-card:
+      templateId: 25db2dc7-9967-4266-94bd-2503d87527cc
+      displayPriority: 90
+    specifications-card-v2:
+      templateId: 72212bfa-d0ba-40ab-9d4e-6515da8ce74a
+      displayPriority: 90
+    promise-card:
+      templateId: 8333e7e9-9b52-4f8c-92c3-7844a5872665
+      displayPriority: 80
+    cta-card:
+      templateId: 1debb93f-a684-43e6-bfc3-64bd346e9b2c
+      displayPriority: 70
+    address-card:
+      templateId: 7a0e8d0b-f1f3-45aa-9e9c-6d9991fc3c3e
+      displayPriority: 60
+    brand-card:
+      templateId: 0c44a292-2519-4378-9b60-c8ad1c7001c4
+      displayPriority: 50
+    brand-card-v2:
+      templateId: a3fcb360-d2ec-434e-8fc6-13d7b8e4d73a
+      displayPriority: 50
+    policies-card:
+      templateId: 053fe08a-d85b-436e-a35a-10d1eacbf098
+      displayPriority: 40
+    same-brand-products-card:
+      templateId: b14f13cc-11b9-11ee-be56-0242ac120002
+      displayPriority: 35
+    explore-all-card:
+      templateId: e8e09874-9783-4194-8bf6-7b08695182ce
+      displayPriority: 30
+    explore-all-v2-card:
+      templateId: 364f2ac5-1ccc-4f55-9b45-d6ab88c7458b
+      displayPriority: 30
+    other-group-buys-card:
+      templateId: 4b806540-fd12-47ac-bbd0-25e20ccf555c
+      displayPriority: 30
+    other-group-buys-v2-card:
+      templateId: 7a6afbcf-8ec6-4b34-bf41-ac7e4b6317c8
+      displayPriority: 30
+    viewed-together-products-card:
+      templateId: 5479c8a7-874b-4782-a1e6-92cde5034711
+      displayPriority: 24
+    policies-card-v2:
+      templateId: 6311800d-93a2-4723-b253-5509209bcad1
+      displayPriority: 10
+
+  listingTemplateId: 0616e26e-fac0-43a1-88d2-caab481e256f
+  listingPropertiesTemplateId: 3f4f572a-1f35-40f2-af4a-88e90221a2cd
+  exploreAllMinThreshold: 5
+  similarProductsTemplateId: b1f97194-1c51-4c03-a1f2-8579ad303496
+  fetchProductDocumentsFromCache: true
+  productDocumentsCacheDiscountThreshold: 50
+  showDynamicTat: true
+  pdpServiceabilityTemplateId: ae7b8e52-d1d2-4ba4-87c0-333395cdac42
+  pdpDsEtaExperimentId: 16841
+  pdpDsEtaExperimentEnabled: true
+  pdpViewedTogetherCarouselExperimentId: 13392
+  pdpBrandCarouselEnabled: true
+  pdpViewedTogetherCarouselEnabled: true
+  pdpSkuCrossSellExperimentId: 13757
+  pdpBrandCarouselListingId: 86d9d133-38bd-45c6-956c-d826d142d7b6
+  pdpSimilarProductCarouselEnabled: true
+
+  useNewFashionLayoutKillSwitch: true
+  fashionEnabledCategories: apparelbags__backpackseyewearfootwearfashion_accessoriesmens_innerwearwatches
+
+
+logisticsClientConfiguration:
+  baseURL: http://logistics.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+    X-App-Token: dev-application-token
+  hystrixConfigMap:
+    serviceability-check:
+      commandGroupKey: "serviceability-check"
+      threadGroupKey: "logistics"
+      threadTimeoutInMillis: 1000
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    bulk-serviceability-check:
+      commandGroupKey: "bulk-serviceability-check"
+      threadGroupKey: "logistics"
+      threadTimeoutInMillis: 1000
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-shipments-by-reference-ids:
+      commandGroupKey: "get-shipments-by-reference-ids"
+      threadGroupKey: "logistics-service"
+      threadTimeoutInMillis: 500
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-cluster-pincode-mapping:
+      commandGroupKey: "get-cluster-pincode-mapping"
+      threadGroupKey: "logistics-service"
+      threadTimeoutInMillis: 500
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+antmanConfiguration:
+  baseURL: http://antman-service.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+    X-App-Token: dev-application-token
+
+merchantProfileServiceClientConfiguration:
+  pdpDetailsAttributeId: 6be3a3f2-670e-48de-9aff-7080aac96739
+  brandStoreAttributeId: a165ce06-cad7-4d56-a369-36e467ebaf03
+  clientConfiguration:
+    baseURL: http://merchant-profile-service.stg.dreamplug.net
+    headers:
+      Content-Type: 'application/json'
+      X-App-Token: 886acae9-f322-4260-9f60-7727f907c16b
+    hystrixConfigMap:
+      get-merchant:
+        commandGroupKey: "get-merchant"
+        threadGroupKey: "merchant-profile-service"
+        threadTimeoutInMillis: 1000
+        coreSize: 50
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+      get-merchant-pdp-details:
+        commandGroupKey: "get-merchant-pdp-details"
+        threadGroupKey: "merchant-profile-service"
+        threadTimeoutInMillis: 1000
+        coreSize: 50
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+
+pulseMasterClientConfiguration:
+  baseURL: http://pulse.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    cancel-order-item:
+      commandGroupKey: "cancel-order-item"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 5000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+pulseClientConfiguration:
+  baseURL: http://pulse.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    get-group-buy-summary:
+      commandGroupKey: "get-group-buy-summary"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 150
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-order-details-savings-response:
+      commandGroupKey: "get-order-details-savings-response"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 150
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    search-items:
+      commandGroupKey: "search-items"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-item-by-external-order-id:
+      commandGroupKey: "get-item-by-external-order-id"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 500
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    search-items-by-tag:
+      commandGroupKey: "search-items-by-tag"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-order-details-checkout-id:
+      commandGroupKey: "get-order-details-checkout-id"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-order-details-item-id:
+      commandGroupKey: "get-order-details-item-id"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-item-return-reasons:
+      commandGroupKey: "get-item-return-reasons"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 2000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-item-cancellation-reason:
+      commandGroupKey: "get-item-cancellation-reasons"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 5000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-order-details-item-id-with-returns:
+      commandGroupKey: "get-order-details-item-id-with-returns"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-item-by-external-id:
+      commandGroupKey: "get-item-by-external-id"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    return-order-item:
+      commandGroupKey: "return-order-item"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 2000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    batch-get-return-requests-by-item-ids:
+      commandGroupKey: "batch-get-return-requests-by-item-ids"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 5000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    batch-get-return-details-by-item-ids:
+      commandGroupKey: "batch-get-return-details-by-item-ids"
+      threadGroupKey: "pulse-service"
+      threadTimeoutInMillis: 5000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+userTrackingFilterEnabled: true
+
+apolloClientConfiguration:
+  baseURL: http://apollo-go.stg.dreamplug.net
+  headers:
+    key: dev-application-token
+  hystrixConfigMap:
+    get-sku-ranking:
+      commandGroupKey: "get-sku-ranking"
+      threadGroupKey: "apollo-service"
+      threadTimeoutInMillis: 100
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-similar-sku:
+      commandGroupKey: "get-similar-sku-response"
+      threadGroupKey: "apollo-service"
+      threadTimeoutInMillis: 100
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-same-brand-skus:
+      commandGroupKey: "get-same-brand-skus-response"
+      threadGroupKey: "apollo-service"
+      threadTimeoutInMillis: 100
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-viewed-together-skus:
+      commandGroupKey: "get-viewed-together-skus-response"
+      threadGroupKey: "apollo-service"
+      threadTimeoutInMillis: 100
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-bought-together-products:
+      commandGroupKey: "get-bought-together-products-response"
+      threadGroupKey: "apollo-service"
+      threadTimeoutInMillis: 100
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-trending-products:
+      commandGroupKey: "get-trending-products-response"
+      threadGroupKey: "apollo-service"
+      threadTimeoutInMillis: 100
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+cartConfiguration:
+  listingId: b5048c08-e576-405b-ad13-1a50c59b6234
+  listingTemplateId: 73026801-4327-40a1-b16a-f6452c6c9711
+  listingCount: 10
+  recommendedForYouListingCount: 30
+  pricingStrategy: PRICING_ENGINE_ENABLED
+  bauMerchantId: 06c89f86-50bd-4536-99ba-a06f340d57ad
+  cartCarouselTemplateId: 656d5600-4d67-11ee-be56-0242ac120002
+
+falconClientConfiguration:
+  baseURL: http://falcon.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: dev-charles
+  hystrixConfigMap:
+    get-bank-offers:
+      commandGroupKey: "get-bank-offers-response"
+      threadGroupKey: "falcon-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+bankOffersConfiguration:
+  lobId: 118088ce-f004-46ee-9df2-2c2bb7687163
+  merchantId: 06c89f86-50bd-4536-99ba-a06f340d57ad
+  templateId: eef9fcdf-67ce-49f2-b15e-8190dc78ccc3
+  itemType: store_sku
+
+imageProviderConfiguration:
+  changeProvider: true
+  provider: images.dreamplug.in
+  qualityPercentage: 50
+  baseUrlMap: {"d2tecn3vwkchpd.cloudfront.net":"images.dreamplug.in"}
+  eligibleExtensions: jpgpngmp4jpeg
+
+userSegmentsConfiguration:
+  templateId: 597e8cc0-3328-4809-af83-f07d43e3d096
+  segmentAllowedPrefixes: non_zero_coin_balancezero_coin_balancestore_is_employeeStore
+
+cronusClientConfiguration:
+  baseURL: http://cronus.stg.dreamplug.net
+  headers:
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    consent-batch-get:
+      commandGroupKey: "consent-batch-get"
+      threadGroupKey: "cronus-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    register-consent:
+      commandGroupKey: "register-consent"
+      threadGroupKey: "cronus-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-campaign:
+      commandGroupKey: "get-campaign"
+      threadGroupKey: "cronus-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+notifyMeConfiguration:
+  optInCountThreshold: 3
+
+logisticsTenantId: 919ee80c-23a7-43aa-8c04-6fdc28f42bd3
+returnsTenantId: 927374c8-d931-4f58-a93b-4afc370bd350
+
+wingmanConfiguration:
+  groupBuyMetaAttributeId: a21a86f5-3235-4102-8142-3736fdb42930
+  dodDetailsMetaAttributeId: 353c8ceb-6da1-4704-b4be-eebd38ac46a5
+  productConfigMetaAttributeId: a6d7cf38-618b-4c2d-acd0-8bbe0fd39310
+  giftingMetaAttributeId: 30ef9b6a-08cb-4ba7-8284-848730273b20
+  client:
+    baseURL: http://wingman.stg.dreamplug.net
+    headers:
+      X-APP-TOKEN: dev-application-token
+    hystrixConfigMap:
+      dod-mordor-data:
+        commandGroupKey: "dod-mordor-data"
+        threadGroupKey: "wingman-service"
+        threadTimeoutInMillis: 10000
+        coreSize: 30
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+      bulk-get-sku-details:
+        commandGroupKey: "bulk-get-sku-details"
+        threadGroupKey: "wingman-service"
+        threadTimeoutInMillis: 10000
+        coreSize: 30
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+      batch-get-attributes:
+        commandGroupKey: "batch-get-attributes"
+        threadGroupKey: "wingman-service"
+        threadTimeoutInMillis: 1000
+        coreSize: 30
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+      get-attribute:
+        commandGroupKey: "get-attribute"
+        threadGroupKey: "wingman-service"
+        threadTimeoutInMillis: 2000
+        coreSize: 30
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+      get-documents:
+        commandGroupKey: "get-attribute"
+        threadGroupKey: "wingman-service"
+        threadTimeoutInMillis: 500
+        coreSize: 30
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+      get-entity-attribute:
+        commandGroupKey: "get-entity-attribute"
+        threadGroupKey: "wingman-service"
+        threadTimeoutInMillis: 1000
+        coreSize: 30
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+      get-sku-details:
+        commandGroupKey: "get-sku-details"
+        threadGroupKey: "wingman-service"
+        threadTimeoutInMillis: 2000
+        coreSize: 30
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+      filter-product-attributes:
+        commandGroupKey: "filter-product-attributes"
+        threadGroupKey: "wingman-service"
+        threadTimeoutInMillis: 2000
+        coreSize: 30
+        rollingStatsTimeInMillis: 10000
+        rollingStatsNumOfBuckets: 10
+        circuitBreakerSleepWindowInMillis: 5000
+        circuitBreakerErrorThresholdPercentage: 50
+        circuitBreakerRequestVolumeThreshold: 20
+
+pennyConfiguration:
+  baseURL: http://penny.stg.dreamplug.net
+  artemisExperimentEnabled: true
+  artemisExperimentId: 10222
+  headers:
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    get-sku-pricing:
+      commandGroupKey: "get-sku-pricing"
+      threadGroupKey: "penny"
+      threadTimeoutInMillis: 2000
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    bulk-get-sku-pricing:
+      commandGroupKey: "bulk-get-sku-pricing"
+      threadGroupKey: "penny-service"
+      threadTimeoutInMillis: 5000
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+
+jennyConfiguration:
+  baseURL: http://jenny.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    bulk-get-group-buy-data:
+      commandGroupKey: "bulk-get-group-buy-data"
+      threadGroupKey: "jenny-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-group-buy-data:
+      commandGroupKey: "get-group-buy-data"
+      threadGroupKey: "jenny-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+groupBuyConfiguration:
+  bufferTimeInMinutes: 600
+  notifyMeCampaignId: b31cd075-caa8-4c59-8aff-603c2cc6a68e
+  postPaymentListingTemplateId: 1386e360-2324-4396-9739-13380cd916b7
+  notifyMeDetailsTemplateId: 8c66f08d-0c70-4d78-8745-8de178997484
+  pdpOtherGroupBuysTemplateId: a474615d-ffa7-4580-aac4-b122655aac4b
+
+bidBlastConfiguration:
+  notifyMeCampaignId: c3382555-2693-4598-8583-034de449316c
+  notifyMeDetailsTemplateId: fece033e-1ff9-4420-9313-68a6c996b4e5
+
+browsingHistoryConfiguration:
+  listingId: aa169fe5-a259-41a0-ba9e-edbd9bab721f
+  maximumItems: 20
+  widgetItemCount: 15
+
+eventiConfiguration:
+  async: true
+  retries: 3
+  minWorkerThreads: 3
+  maxWorkerThreads: 3
+  sourceConfiguration:
+    region: ap-south-1
+    tableName: eventi-stage-producer-configurations
+  sqsConfiguration:
+    region: ${AWS_REGION:-}
+  kafkaConfiguration:
+    retries: 3
+    lingerMs: 0
+    clientId: discovery.service
+    compressionType: zstd
+  cacheConfiguration:
+    expiryAfterWrite: 720
+  queueConfiguration:
+    initialDelay: 5
+    executionDelay: 5
+  eventiAdminHttpConfiguration:
+    configEndpoints:
+      startupConfig: http://eventi-admin.stg.dreamplug.net/eventi-admin/v1/client/config/producer/startup
+      producerConfig: http://eventi-admin.stg.dreamplug.net/eventi-admin/v1/client/config/producer
+    connectionTimeout: 1000
+    fetchTimeout: 1000
+    waitTimeoutInMillis: 1000
+    retries: 3
+    connectionRequestTimeout: 1000
+    defaultMaxConnectionsPerHost: 10
+    maxTotalConnections: 10
+    soTimeout: 60000
+    soReuseAddress: true
+    soLinger: 0
+    soKeepAlive: false
+    tcpNoDelay: false
+
+statsd:
+  host: statsd.stg.dreamplug.net
+  env: stage
+  port: 8125
+  pushInterval: 2
+  enabled: true
+  serviceName: discovery.service
+
+refreshJitterTimeInSeconds: 0
+
+artemisConfiguration:
+  baseURL: http://artemis-assignments-service.stg.dreamplug.net/api
+  headers:
+    Content-Type: 'application/json'
+  hystrixConfigMap:
+    get-artemis-result:
+      commandGroupKey: "get-artemis-result"
+      threadGroupKey: "get-artemis-result"
+      threadTimeoutInMillis: 400
+      coreSize: 20
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    get-batch-experiments:
+      commandGroupKey: "get-batch-experiments"
+      threadGroupKey: "get-batch-experiments"
+      threadTimeoutInMillis: 400
+      coreSize: 40
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+lazyLoadConfiguration:
+  templateId: 0b714035-a5c0-442e-aea8-3bcf7875fa03
+  lazyLoadCardEntityTypes: BROWSING_HISTORY  BANK_OFFERS_V2
+  lazyLoadFarmTypes: LANDING SIS
+
+winConfiguration:
+  dodUnlockGameId: 08f162ba-e14a-431c-bf77-84aa40a2cb2e
+  baseURL: http://win-service.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    claim-dod-unlock-reward:
+      commandGroupKey: "claim-dod-unlock-reward"
+      threadGroupKey: "win-service"
+      threadTimeoutInMillis: 1000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+    fetch-win-game-details:
+      commandGroupKey: "fetch-win-game-details"
+      threadGroupKey: "win-service"
+      threadTimeoutInMillis: 2000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+tallyConfiguration:
+  baseURL: http://tally.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+    X-APP-TOKEN: dev-application-token
+  hystrixConfigMap:
+    get-inventory:
+      commandGroupKey: "get-inventory"
+      threadGroupKey: "tally-service"
+      threadTimeoutInMillis: 500
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+  lobId: d0461555-5d70-494d-b83f-809250a8b665
+
+checkoutMerchantConfiguration:
+  BAU:
+    merchantId: 06c89f86-50bd-4536-99ba-a06f340d57ad
+  TOKENISATION:
+    merchantId: 8cdb747a-7c5e-498e-82cb-f3d373873031
+  COIN_STORE:
+    merchantId: 0a798354-e1a0-435c-9dad-bf29e122b069
+
+charlesClientConfiguration:
+  baseURL: http://kong-cat2.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+  hystrixConfigMap:
+    get-magicpay-eligibility:
+      commandGroupKey: "get-magicpay-eligibility"
+      threadGroupKey: "charles"
+      threadTimeoutInMillis: 200
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+controlClientConfiguration:
+  baseURL: http://control-service.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+  hystrixConfigMap:
+    get-bank-info:
+      commandGroupKey: "get-bank-info"
+      threadGroupKey: "control"
+      threadTimeoutInMillis: 200
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+dsClientConfiguration:
+  baseURL: https://api.mocklets.com/p6761
+  headers:
+    Content-Type: 'application/json'
+  hystrixConfigMap:
+    get-dod-recommendation:
+      commandGroupKey: "get-dod-recommendation"
+      threadGroupKey: "data-science"
+      threadTimeoutInMillis: 500
+      coreSize: 50
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+
+orderListingConfiguration:
+  globalFilters:
+    - code: time_of_order
+      label: time of order
+      priority: 1
+      type: TERM
+      selectType: SINGLE
+      defaultOptions:
+        one_month:
+          label: "last 30 days"
+          displayPriority: 1
+        six_months:
+          label: "last 6 months"
+          displayPriority: 2
+        one_year:
+          label: "this year"
+          displayPriority: 3
+        previous_year:
+          label: "previous year"
+          displayPriority: 4
+        all_time:
+          label: "anytime"
+          displayPriority: 5
+    - code: order_status
+      label: order status
+      priority: 2
+      type: TERM
+      selectType: MULTI
+      defaultOptions:
+        delivered:
+          label: "delivered"
+          displayPriority: 1
+        active:
+          label: "active"
+          displayPriority: 2
+        cancelled:
+          label: "cancelled"
+          displayPriority: 3
+        returned:
+          label: "returned"
+          displayPriority: 4
+
+returnsConfiguration:
+  returnSuccessBottomSheetTemplateId: eea99bf2-e66e-4daa-ad08-ef087de5239c
+  returnReasonsTemplateId: 6c77ba5e-7410-489f-ab47-8a2ca0a57844
+
+cancellationConfiguration:
+  cancellationReasonsTemplateId: 61e1d78f-8bca-47a7-8bb1-98341733b310
+  cancelSuccessBottomSheetTemplateId: b5317fdc-47b8-4b5d-91e8-b1c79638ff47
+
+yodaWebViewLink: https://webview-stg.dreamplug.in/support/yoda
+defaultPricingStore: DOCUMENT
+
+pricingClientConfiguration:
+  url: ${PRICING_BASE_URL:-}
+  port: ${PRICING_PORT:-}
+  clientId: 1
+  tenantId: ${PRICING_TENANT_ID:-}
+  token: ${PRICING_TOKEN:-}
+  idleThreadsCount: 100
+  idleThreadKeepAliveTimeInSecs: 5000
+  requestTimeoutInMs: 5000
+  pricingLobId: ${PRICING_LOB_ID:-}
+  pricingMerchantId: ${PRICING_MERCHANT_ID:-}
+  maxRetries: 3
+  useHttp: false
+  channelPicker: "RANDOM"
+  healthCheckIntervalInSeconds: 2
+  loadBalancerPolicy: "round_robin"
+  clientTimeoutConfiguration:
+    idleTimeoutInSeconds: 5000
+    connectionTimeoutInMillis: 200
+    socketTimeoutInMillis: 300
+
+mordorConfiguration:
+  fetchMordorResponseKillSwitch: true
+  baseURL: http://mordor.stg.dreamplug.net
+  headers:
+    Content-Type: 'application/json'
+  hystrixConfigMap:
+    get-mordor-ads:
+      commandGroupKey: "get-mordor-ads"
+      threadGroupKey: "mordor-service"
+      threadTimeoutInMillis: 2000
+      coreSize: 30
+      rollingStatsTimeInMillis: 10000
+      rollingStatsNumOfBuckets: 10
+      circuitBreakerSleepWindowInMillis: 5000
+      circuitBreakerErrorThresholdPercentage: 50
+      circuitBreakerRequestVolumeThreshold: 20
+  featureReleaseAppVersion: 4.0.9
+  experimentId: 13529 # 13529 on stage
+  shouldAlwaysUseMordorResponse: false
+
+navConfiguration:
+  navBrandListingId: aefc3e4e-17e2-49e6-a62c-7bb59544127c
+  storeInternalBrands: CaresmithDr. Sheth
+
+giftingConfiguration:
+  allowedClaimCount: 1
+
+bfsConfiguration:
+  considerUserPurchase: false
+
+env: stage
